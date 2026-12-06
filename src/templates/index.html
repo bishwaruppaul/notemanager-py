@@ -9,65 +9,118 @@
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+<div class="ambient ambient-a"></div>
+<div class="ambient ambient-b"></div>
 <div id="app">
   <div id="sidebar-backdrop"></div>
-  <aside id="sidebar">
+
+  <aside id="sidebar" class="panel">
     <div class="sidebar-header">
-      <h1><span class="logo-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span> NoteManagerPy <span class="version-badge">v{{ version }}</span></h1>
-    </div>
-    <nav id="sidebar-nav">
-      <div class="sidebar-item ripple active" data-tag="">
-        <span class="item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
-        All Notes
-        <span class="count" id="all-count"></span>
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
       </div>
+      <div class="brand-text">
+        <h1><span class="app-name">NoteManagerPy</span></h1>
+        <p class="brand-subtitle">Notes &amp; to-dos, beautifully simple</p>
+      </div>
+      <span class="version-badge">v{{ version }}</span>
+    </div>
+
+    <nav id="sidebar-nav">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Workspace</div>
+        <div class="sidebar-item ripple active" data-tag="">
+          <span class="item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+          <span class="item-label">All Notes</span>
+          <span class="count" id="all-count"></span>
+        </div>
+      </div>
+
       <div class="sidebar-divider"></div>
-      <div class="sidebar-label">Tags</div>
-      <div id="tag-list"></div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">Tags</div>
+        <div id="tag-list"></div>
+      </div>
+
       <div class="sidebar-divider"></div>
-      <div class="sidebar-label">Folders</div>
-      <div id="folder-list"></div>
-      <div class="folder-create">
-        <input type="text" id="new-folder-input" placeholder="New folder..." autocomplete="off">
-        <button id="new-folder-btn">+</button>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">Folders</div>
+        <div id="folder-list"></div>
+        <div class="folder-create">
+          <input type="text" id="new-folder-input" placeholder="New folder..." autocomplete="off">
+          <button id="new-folder-btn" class="icon-btn" type="button" aria-label="Create folder" title="Create folder">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
       </div>
     </nav>
   </aside>
 
-  <main id="main">
+  <main id="main" class="panel">
     <div id="update-banner" class="update-banner" style="display:none">
       <span class="update-banner-text"></span>
       <a class="update-banner-link" target="_blank" rel="noopener">Download</a>
-      <button class="update-banner-close">&times;</button>
+      <button class="update-banner-close" type="button" aria-label="Dismiss update">&times;</button>
     </div>
+
     <header class="main-header">
-      <button id="menu-btn">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-      <div class="search-wrap">
-        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="text" id="search-input" placeholder="Search notes..." autocomplete="off">
+      <div class="main-header-left">
+        <button id="menu-btn" class="icon-btn mobile-only" type="button" aria-label="Open sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="search-wrap">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="search-input" placeholder="Search notes, tags, content..." autocomplete="off">
+          <span class="search-kbd" aria-hidden="true">/</span>
+        </div>
       </div>
-      <button id="new-note-btn">+ New Note</button>
+
+      <div class="main-actions">
+        <button id="new-todo-btn" class="btn btn-secondary" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>New To-Do</span>
+        </button>
+        <button id="new-note-btn" class="btn btn-primary" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>New Note</span>
+        </button>
+      </div>
     </header>
+
+    <div class="list-head">
+      <div>
+        <div class="list-title">Your notes</div>
+        <div class="list-subtitle">Capture ideas, plans, and checklists.</div>
+      </div>
+    </div>
     <div id="note-list"></div>
   </main>
 
-  <section id="editor">
+  <section id="editor" class="panel">
     <div id="editor-empty">
-      <div class="empty-icon"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
-      <p>Select a note or create a new one</p>
+      <div class="empty-icon">
+        <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      </div>
+      <h2 class="empty-title">Nothing selected</h2>
+      <p class="empty-text">Pick a note from the list, or create a fresh note / to-do list.</p>
     </div>
 
     <div id="editor-content" style="display:none">
       <div class="editor-top">
-        <input type="text" id="note-title" placeholder="Untitled" autocomplete="off">
+        <div class="editor-top-row">
+          <input type="text" id="note-title" placeholder="Untitled" autocomplete="off">
+        </div>
         <div id="note-tags">
           <div id="tag-pills"></div>
-          <input type="text" id="tag-input" placeholder="Add tag..." autocomplete="off">
+          <div class="tag-input-wrap">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            <input type="text" id="tag-input" placeholder="Add tag..." autocomplete="off">
+          </div>
           <div id="tag-suggestions" class="suggestions" style="display:none"></div>
           <div class="editor-folder-row">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
             <select id="note-folder">
               <option value="">No folder</option>
             </select>
@@ -77,60 +130,84 @@
 
       <div class="editor-toolbar">
         <div class="toolbar-left">
-          <button class="tb-btn active" data-mode="edit">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-            Edit
+          <div class="mode-switch">
+            <button class="tb-btn active" data-mode="edit" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              <span>Edit</span>
+            </button>
+            <button class="tb-btn" data-mode="preview" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Preview</span>
+            </button>
+          </div>
+          <div class="toolbar-divider"></div>
+          <button id="insert-image-btn" class="tb-btn tb-btn-ghost" type="button" title="Attach an image file">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <span>Image</span>
           </button>
-          <button class="tb-btn" data-mode="preview">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            Preview
+          <button id="insert-image-link-btn" class="tb-btn tb-btn-ghost" type="button" title="Insert image by URL">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span>Image URL</span>
           </button>
-          <button id="md-help-btn" class="tb-btn" title="Markdown syntax help">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            Markdown
+          <button id="md-help-btn" class="tb-btn tb-btn-ghost" type="button" title="Markdown syntax help">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Markdown</span>
           </button>
+          <input type="file" id="image-file-input" accept="image/*" style="display:none">
         </div>
         <div class="toolbar-right">
           <span id="save-status"></span>
-          <button id="delete-btn" class="btn-danger" title="Delete note">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          <button id="delete-btn" class="btn-danger" type="button" title="Delete note" aria-label="Delete note">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
           </button>
         </div>
       </div>
 
-      <textarea id="note-content" placeholder="Start writing..."></textarea>
-      <div id="note-preview" style="display:none" class="markdown-body"></div>
+      <div class="editor-body">
+        <textarea id="note-content" placeholder="Start writing... (paste or drop images here)"></textarea>
+        <div id="todo-editor" style="display:none">
+          <div class="todo-toolbar">
+            <button id="add-todo-item-btn" class="btn btn-secondary btn-sm" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Add item</span>
+            </button>
+            <span class="todo-hint">Checked items move to the bottom automatically.</span>
+          </div>
+          <div id="todo-list"></div>
+        </div>
+        <div id="note-preview" style="display:none" class="markdown-body"></div>
+      </div>
     </div>
   </section>
 </div>
 
 <div class="theme-switcher" id="theme-switcher">
-  <button class="theme-btn" id="theme-btn" title="Switch theme">
+  <button class="theme-btn" id="theme-btn" title="Switch theme" type="button" aria-label="Switch theme">
     <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
     <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
   </button>
   <div class="theme-dropdown" id="theme-dropdown">
     <div class="theme-group-label">Light</div>
-    <div class="theme-option active" data-value="light"><span class="theme-swatch" style="background:#f5f5f7;border-color:#b0b0b4"></span>Light<span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div>
-    <div class="theme-option" data-value="sepia"><span class="theme-swatch" style="background:#fbf7f0;border-color:#e0d5c4"></span>Sepia<span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div>
-    <div class="theme-option" data-value="solarized-light"><span class="theme-swatch" style="background:#fdf6e3;border-color:#cdc7b3"></span>Solarized<span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div>
+    <div class="theme-option active" data-value="light"><span class="theme-swatch" style="background:#f6f7fb;border-color:#cfd6e4"></span>Light<span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div>
+    <div class="theme-option" data-value="sepia"><span class="theme-swatch" style="background:#fbf5ea;border-color:#e0d4bf"></span>Sepia<span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div>
+    <div class="theme-option" data-value="solarized-light"><span class="theme-swatch" style="background:#fdf6e3;border-color:#d8cfb2"></span>Solarized<span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div>
     <div class="theme-group-label">Dark</div>
-    <div class="theme-option" data-value="one-dark"><span class="theme-swatch" style="background:#21252b;border-color:#3e4451"></span>One Dark<span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div>
-    <div class="theme-option" data-value="nord"><span class="theme-swatch" style="background:#3b4252;border-color:#4c566a"></span>Nord<span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div>
-    <div class="theme-option" data-value="dracula"><span class="theme-swatch" style="background:#1e1f29;border-color:#3d3e4f"></span>Dracula<span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div>
+    <div class="theme-option" data-value="one-dark"><span class="theme-swatch" style="background:#252b36;border-color:#4a5568"></span>One Dark<span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div>
+    <div class="theme-option" data-value="nord"><span class="theme-swatch" style="background:#3b4252;border-color:#66758f"></span>Nord<span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div>
+    <div class="theme-option" data-value="dracula"><span class="theme-swatch" style="background:#2a2d40;border-color:#6272a4"></span>Dracula<span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div>
   </div>
 </div>
 
 <div id="confirm-modal" class="modal-backdrop" style="display:none">
   <div class="modal modal-sm">
     <div class="modal-header">
-      <h2>NoteManagerPy</h2>
+      <h2>Delete note</h2>
     </div>
     <div class="modal-content">
       <p id="confirm-msg"></p>
       <div class="modal-actions">
-        <button id="confirm-cancel" class="btn-secondary">Cancel</button>
-        <button id="confirm-ok" class="btn-primary">Delete</button>
+        <button id="confirm-cancel" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="confirm-ok" class="btn btn-danger-solid" type="button">Delete</button>
       </div>
     </div>
   </div>
@@ -139,8 +216,8 @@
 <div id="markdown-modal" class="modal-backdrop" style="display:none">
   <div class="modal">
     <div class="modal-header">
-      <h2>Markdown Syntax</h2>
-      <button class="modal-close">&times;</button>
+      <h2>Markdown syntax</h2>
+      <button class="modal-close" type="button" aria-label="Close">&times;</button>
     </div>
     <div class="modal-content">
       <table class="md-help-table">

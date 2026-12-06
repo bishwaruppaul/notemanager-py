@@ -11,7 +11,7 @@ let state = {
 
 let saveTimer = null;
 let isSaving = false;
-let currentNoteContent = { tags: [], content: '', title: '' };
+let currentNoteContent = { tags: [], content: '', title: '', folder: '', type: 'note' };
 let ignoreNextNoteSelect = false;
 
 /* ── API ── */
@@ -37,6 +37,18 @@ const api = {
     delete: (id) => fetch('/api/notes/' + encodeURIComponent(id), {
       method: 'DELETE'
     }).then(r => r.json()),
+    uploadAsset: (id, file) => {
+      const fd = new FormData();
+      fd.append('file', file);
+      return fetch('/api/notes/' + encodeURIComponent(id) + '/assets', {
+        method: 'POST',
+        body: fd
+      }).then(async r => {
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.error || 'Upload failed');
+        return data;
+      });
+    },
   },
   tags: {
     list: () => fetch('/api/tags').then(r => r.json()),
@@ -74,6 +86,7 @@ const noteFolder = $('#note-folder');
 const saveStatus = $('#save-status');
 const searchInput = $('#search-input');
 const newNoteBtn = $('#new-note-btn');
+const newTodoBtn = $('#new-todo-btn');
 const deleteBtn = $('#delete-btn');
 const allCount = $('#all-count');
 const sidebarAll = document.querySelector('.sidebar-item[data-tag=""]');
@@ -82,6 +95,12 @@ const themeDropdown = $('#theme-dropdown');
 const themeLabel = $('#theme-label');
 const themeOptions = $$('.theme-option');
 const sidebarFooter = document.querySelector('.sidebar-footer');
+const insertImageBtn = $('#insert-image-btn');
+const insertImageLinkBtn = $('#insert-image-link-btn');
+const imageFileInput = $('#image-file-input');
+const todoEditor = $('#todo-editor');
+const todoListEl = $('#todo-list');
+const addTodoItemBtn = $('#add-todo-item-btn');
 
 /* ── Render Functions ── */
 
@@ -117,9 +136,12 @@ function renderFolderList() {
   if (folderList) folderList.innerHTML = html;
 }
 
+let animateNotesNextRender = true;
+
 function renderNoteList() {
   if (state.notes.length === 0) {
-    noteList.innerHTML = '<div class="empty-list">No notes yet. Click "+ New Note" to create one.</div>';
+    noteList.innerHTML = '<div class="empty-list">No notes yet. Click "+ New Note" or "+ New To-Do" to create one.</div>';
+    noteList.classList.remove('animate-list');
     return;
   }
   let html = '';
@@ -128,10 +150,12 @@ function renderNoteList() {
     const tagsHtml = n.tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('');
     const date = n.created ? n.created.split(',')[0] : '';
     const folderBadge = n.folder ? `<span class="folder-pill"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg> ${escapeHtml(n.folder)}</span>` : '';
+    const typeBadge = `<span class="type-pill ${n.type === 'todo' ? 'is-todo' : 'is-note'}">${n.type === 'todo' ? 'To-Do' : 'Note'}</span>`;
     html += `<div class="note-card ripple${active}" data-id="${escapeHtml(n.id)}">
       <div class="note-card-title">${escapeHtml(n.title)}</div>
-      <div class="note-card-preview">${escapeHtml(n.preview || 'Empty note')}</div>
+      <div class="note-card-preview">${escapeHtml(n.preview || (n.type === 'todo' ? 'Empty to-do list' : 'Empty note'))}</div>
       <div class="note-card-meta">
+        ${typeBadge}
         ${n.tags.length ? `<span class="note-card-tags">${tagsHtml}</span>` : ''}
         ${folderBadge}
         <span class="note-card-date">${escapeHtml(date)}</span>
@@ -139,6 +163,13 @@ function renderNoteList() {
     </div>`;
   }
   noteList.innerHTML = html;
+  if (animateNotesNextRender) {
+    noteList.classList.remove('animate-list');
+    // restart animation
+    void noteList.offsetWidth;
+    noteList.classList.add('animate-list');
+    animateNotesNextRender = false;
+  }
 }
 
 function renderTagPills() {
@@ -159,19 +190,140 @@ function renderFolderSelector() {
   noteFolder.value = current;
 }
 
+function renderLocalMarkdownPreview(text) {
+  // Minimal fallback for unsaved notes; saved notes use server-rendered markdown.
+  const raw = text || '';
+  if (!raw.trim()) return '<p><em>Nothing to preview.</em></p>';
+
+  // Basic todo rendering for local fallback
+  const lines = raw.split(/\r?\n/);
+  const todoLines = lines.filter(l => /^\s*-\s*\[( |x|X)\]\s+/.test(l));
+  if (todoLines.length && todoLines.length === lines.filter(l => l.trim()).length) {
+    return '<ul class="todo-preview">' + lines.filter(l=>l.trim()).map(l => {
+      const m = l.match(/^\s*-\s*\[( |x|X)\]\s+(.*)$/);
+      if (!m) return '';
+      const done = m[1].toLowerCase() === 'x';
+      return `<li class="todo-preview-item ${done ? 'done' : ''}"><span class="todo-preview-box">${done ? '☑' : '☐'}</span><span>${escapeHtml(m[2])}</span></li>`;
+    }).join('') + '</ul>';
+  }
+
+  const esc = escapeHtml(raw);
+  let html = esc
+    .replace(/!\[([^\]]*?)\]\((https?:\/\/[^\s)]+)\)/g, '<img alt="$1" src="$2">')
+    .replace(/\[([^\]]+?)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\n/g, '<br>');
+  return `<p>${html}</p>`;
+}
+
+function insertAtCursor(textarea, text) {
+  const start = textarea.selectionStart ?? textarea.value.length;
+  const end = textarea.selectionEnd ?? textarea.value.length;
+  const before = textarea.value.slice(0, start);
+  const after = textarea.value.slice(end);
+  const prefix = before && !before.endsWith('\n') ? '\n' : '';
+  const suffix = after && !after.startsWith('\n') ? '\n' : '';
+  const insert = prefix + text + suffix;
+  textarea.value = before + insert + after;
+  const pos = (before + insert).length;
+  textarea.focus();
+  textarea.setSelectionRange(pos, pos);
+  scheduleSave();
+}
+
+function isPreviewMode() {
+  const active = document.querySelector('.tb-btn.active[data-mode]');
+  return active && active.dataset.mode === 'preview';
+}
+
+function refreshPreview() {
+  if (!isPreviewMode()) return;
+  if (state.selectedId) {
+    api.notes.get(state.selectedId).then(n => {
+      if (n && typeof n.content_html === 'string') notePreview.innerHTML = n.content_html || '<p><em>Nothing to preview.</em></p>';
+    }).catch(() => {
+      notePreview.innerHTML = renderLocalMarkdownPreview(noteContent.value);
+    });
+  } else {
+    notePreview.innerHTML = renderLocalMarkdownPreview(noteContent.value);
+  }
+}
+
+function insertImageMarkdown(url, alt) {
+  const safeAlt = (alt || 'image').replace(/[\[\]]/g, '').trim() || 'image';
+  insertAtCursor(noteContent, `![${safeAlt}](${url})`);
+  if (isPreviewMode()) refreshPreview();
+}
+
+function promptImageUrl() {
+  const url = window.prompt('Paste image URL (https://...):');
+  if (!url) return;
+  const trimmed = url.trim();
+  if (!/^https?:\/\/\S+$/i.test(trimmed)) {
+    alert('Please enter a valid http(s) image URL.');
+    return;
+  }
+  const alt = window.prompt('Alt text (optional):', 'image') || 'image';
+  insertImageMarkdown(trimmed, alt);
+}
+
+function uploadImageFile(file) {
+  if (!file || !file.type || !file.type.startsWith('image/')) return Promise.resolve();
+  return ensureNoteSavedForAttachment().then(id => {
+    saveStatus.className = '';
+    saveStatus.textContent = 'Uploading image...';
+    return api.notes.uploadAsset(id, file).then(res => {
+      const url = res.url || res.stored_url;
+      const alt = (file.name || 'image').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'image';
+      insertImageMarkdown(url, alt);
+      saveStatus.className = 'saved';
+      saveStatus.textContent = 'Image attached';
+      // make sure saved content includes inserted markdown
+      clearTimeout(saveTimer);
+      return doSave({ silent: false }).then(() => {
+        if (isPreviewMode()) refreshPreview();
+      });
+    });
+  }).catch(err => {
+    console.error(err);
+    saveStatus.className = 'error';
+    saveStatus.textContent = 'Image upload failed';
+    alert(err.message || 'Image upload failed.');
+  });
+}
+
+function handleImageFiles(fileList) {
+  const files = Array.from(fileList || []).filter(f => f && f.type && f.type.startsWith('image/'));
+  if (!files.length) return;
+  // upload sequentially to keep markdown order predictable
+  let p = Promise.resolve();
+  files.forEach(file => { p = p.then(() => uploadImageFile(file)); });
+}
+
 /* ── Editor ── */
 
 function showEditor(note) {
   editorEmpty.style.display = 'none';
   editorContent.style.display = 'flex';
+  editorContent.classList.remove('panel-enter');
+  void editorContent.offsetWidth;
+  editorContent.classList.add('panel-enter');
 
   ignoreNextNoteSelect = true;
   noteTitle.value = note.title || '';
-  currentNoteContent = { tags: [...(note.tags || [])], content: note.content || '', title: note.title || '', folder: note.folder || '' };
+  currentNoteContent = {
+    tags: [...(note.tags || [])],
+    content: note.content || '',
+    title: note.title || '',
+    folder: note.folder || '',
+    type: note.type === 'todo' ? 'todo' : 'note',
+  };
   renderTagPills();
   renderFolderSelector();
   noteContent.value = note.content || '';
-  notePreview.innerHTML = note.content_html || '';
+  renderTodoEditor();
+  applyEditorTypeUI();
+
+  notePreview.innerHTML = note.content_html || renderLocalMarkdownPreview(note.content || '');
   saveStatus.className = '';
   saveStatus.textContent = '';
   ignoreNextNoteSelect = false;
@@ -179,14 +331,23 @@ function showEditor(note) {
   // mode
   const editBtn = document.querySelector('.tb-btn[data-mode="edit"]');
   const previewBtn = document.querySelector('.tb-btn[data-mode="preview"]');
-  if (document.querySelector('.tb-btn.active')?.dataset.mode === 'preview') {
+  const previewActive = document.querySelector('.tb-btn.active')?.dataset.mode === 'preview';
+  if (previewActive) {
     noteContent.style.display = 'none';
+    if (todoEditor) todoEditor.style.display = 'none';
     notePreview.style.display = 'block';
     editBtn.classList.remove('active');
     previewBtn.classList.add('active');
+    refreshPreview();
   } else {
-    noteContent.style.display = 'block';
     notePreview.style.display = 'none';
+    if (currentEditorType() === 'todo') {
+      noteContent.style.display = 'none';
+      if (todoEditor) todoEditor.style.display = 'flex';
+    } else {
+      noteContent.style.display = 'block';
+      if (todoEditor) todoEditor.style.display = 'none';
+    }
     editBtn.classList.add('active');
     previewBtn.classList.remove('active');
   }
@@ -195,11 +356,13 @@ function showEditor(note) {
 function showEmptyState() {
   editorEmpty.style.display = 'flex';
   editorContent.style.display = 'none';
+  editorContent.classList.remove('panel-enter');
   state.selectedId = null;
 }
 
 function selectNote(id) {
   if (id === state.selectedId) return;
+  animateNotesNextRender = false;
   state.selectedId = id;
   if (!id) { showEmptyState(); renderNoteList(); return; }
   api.notes.get(id).then(note => {
@@ -213,57 +376,173 @@ function selectNote(id) {
 
 function scheduleSave() {
   if (ignoreNextNoteSelect) return;
-  if (!state.selectedId && !noteTitle.value.trim()) return;
+  if (!state.selectedId && !noteTitle.value.trim() && !noteContent.value.trim()) return;
   clearTimeout(saveTimer);
   saveStatus.className = '';
   saveStatus.textContent = 'Unsaved';
-  saveTimer = setTimeout(doSave, 800);
+  saveTimer = setTimeout(() => { doSave(); }, 800);
 }
 
-function doSave() {
-  const title = noteTitle.value.trim() || 'untitled';
-  const content = noteContent.value || '';
-  const tags = currentNoteContent.tags;
-  const folder = noteFolder ? noteFolder.value : '';
+function parseTodoContent(content) {
+  const items = [];
+  const lines = (content || '').split(/\r?\n/);
+  for (const line of lines) {
+    const m = line.match(/^\s*-\s*\[( |x|X)\]\s*(.*)$/);
+    if (m) {
+      items.push({ done: m[1].toLowerCase() === 'x', text: m[2] || '' });
+    } else if (line.trim()) {
+      // preserve plain lines as unchecked items
+      items.push({ done: false, text: line.replace(/^\s*-\s*/, '').trim() });
+    }
+  }
+  return items;
+}
 
-  if (!state.selectedId) {
+function serializeTodoItems(items) {
+  return (items || []).map(it => `- [${it.done ? 'x' : ' '}] ${it.text || ''}`).join('\n');
+}
+
+function getCurrentTodoItems() {
+  return parseTodoContent(currentNoteContent.content || '');
+}
+
+function setCurrentTodoItems(items, opts = {}) {
+  currentNoteContent.content = serializeTodoItems(items);
+  if (opts.render !== false) renderTodoEditor();
+  if (opts.save !== false) scheduleSave();
+  if (isPreviewMode()) refreshPreview();
+}
+
+function renderTodoEditor() {
+  if (!todoListEl) return;
+  const items = getCurrentTodoItems();
+  if (!items.length) {
+    todoListEl.innerHTML = '<div class="todo-empty">No items yet. Add one below.</div>';
+    return;
+  }
+  todoListEl.innerHTML = items.map((item, idx) => `
+    <div class="todo-item ${item.done ? 'done' : ''}" data-index="${idx}">
+      <label class="todo-check">
+        <input type="checkbox" ${item.done ? 'checked' : ''} aria-label="Mark item done">
+        <span class="todo-check-ui"></span>
+      </label>
+      <input type="text" class="todo-text" value="${escapeHtml(item.text)}" placeholder="To-do item...">
+      <button class="todo-delete" type="button" title="Remove item">&times;</button>
+    </div>
+  `).join('');
+}
+
+function reorderTodosWithCheckedAtBottom(items) {
+  const unchecked = [];
+  const checked = [];
+  items.forEach(item => (item.done ? checked : unchecked).push(item));
+  return unchecked.concat(checked);
+}
+
+function currentEditorType() {
+  return currentNoteContent.type === 'todo' ? 'todo' : 'note';
+}
+
+function applyEditorTypeUI() {
+  const isTodo = currentEditorType() === 'todo';
+  if (todoEditor) todoEditor.style.display = isTodo ? 'flex' : 'none';
+  // in todo mode, hide raw textarea; preview still possible
+  if (isTodo) {
+    noteContent.style.display = 'none';
+  }
+  // hide image insert buttons for todo? keep them but they insert into markdown content not visible; better hide.
+  if (insertImageBtn) insertImageBtn.style.display = isTodo ? 'none' : '';
+  if (insertImageLinkBtn) insertImageLinkBtn.style.display = isTodo ? 'none' : '';
+  const help = $('#md-help-btn');
+  // keep help visible
+  if (isTodo) {
+    noteContent.placeholder = '';
+  }
+}
+
+function collectNotePayload() {
+  if (currentEditorType() === 'todo') {
+    // ensure serialized
+    currentNoteContent.content = serializeTodoItems(getCurrentTodoItems());
+  } else {
+    currentNoteContent.content = noteContent.value || '';
+  }
+  return {
+    title: noteTitle.value.trim() || 'untitled',
+    content: currentNoteContent.content || '',
+    tags: [...currentNoteContent.tags],
+    folder: noteFolder ? noteFolder.value : (currentNoteContent.folder || ''),
+    type: currentEditorType(),
+  };
+}
+
+function doSave(options = {}) {
+  const { silent = false } = options;
+  const payload = collectNotePayload();
+
+  // avoid saving completely empty brand-new note with no title/content
+  if (!state.selectedId && !noteTitle.value.trim() && !noteContent.value.trim()) {
+    return Promise.resolve(null);
+  }
+
+  if (!silent) {
     saveStatus.className = '';
     saveStatus.textContent = 'Saving...';
-    api.notes.create({ title, tags, content, folder }).then(result => {
+  }
+  isSaving = true;
+
+  const req = !state.selectedId
+    ? api.notes.create(payload)
+    : api.notes.update(state.selectedId, payload);
+
+  return req.then(result => {
+    if (result && result.id) {
       state.selectedId = result.id;
       currentNoteContent.title = result.id;
       currentNoteContent.folder = result.folder || '';
+    }
+    if (!silent) {
       saveStatus.className = 'saved';
       saveStatus.textContent = 'Saved';
-      loadNotes();
-      loadTags();
-      loadFolders();
-    }).catch(() => { saveStatus.className = 'error'; saveStatus.textContent = 'Error'; });
-  } else {
-    saveStatus.className = '';
-    saveStatus.textContent = 'Saving...';
-    api.notes.update(state.selectedId, { title, tags, content, folder }).then(result => {
-      if (result.id !== state.selectedId) {
-        state.selectedId = result.id;
-        currentNoteContent.title = result.id;
-      }
-      currentNoteContent.folder = result.folder || '';
-      saveStatus.className = 'saved';
-      saveStatus.textContent = 'Saved';
-      loadNotes();
-      loadTags();
-      loadFolders();
-    }).catch(() => { saveStatus.className = 'error'; saveStatus.textContent = 'Error'; });
+    }
+    loadNotes({ animate: false });
+    loadTags();
+    loadFolders();
+    return result;
+  }).catch((err) => {
+    if (!silent) {
+      saveStatus.className = 'error';
+      saveStatus.textContent = 'Error';
+    }
+    throw err;
+  }).finally(() => {
+    isSaving = false;
+  });
+}
+
+function ensureNoteSavedForAttachment() {
+  if (state.selectedId) return Promise.resolve(state.selectedId);
+  // Need a persisted note so assets have a stable home.
+  const hasContent = noteTitle.value.trim() || noteContent.value.trim() || (currentNoteContent.tags && currentNoteContent.tags.length);
+  if (!hasContent) {
+    // create an untitled note shell
+    noteTitle.value = noteTitle.value || 'untitled';
   }
+  clearTimeout(saveTimer);
+  return doSave({ silent: false }).then(r => {
+    if (!r || !r.id) throw new Error('Could not save note');
+    return r.id;
+  });
 }
 
 /* ── Load ── */
 
-function loadNotes() {
+function loadNotes(opts = {}) {
   const params = {};
   if (state.activeTag) params.tag = state.activeTag;
   if (state.activeFolder) params.folder = state.activeFolder;
   if (state.searchQuery) params.q = state.searchQuery;
+  if (opts.animate) animateNotesNextRender = true;
   api.notes.list(params).then(notes => {
     state.notes = notes;
     renderNoteList();
@@ -290,7 +569,7 @@ function loadFolders() {
 }
 
 function loadAll() {
-  loadNotes();
+  loadNotes({ animate: false });
   loadTags();
   loadFolders();
 }
@@ -370,7 +649,7 @@ sidebarAll.addEventListener('click', () => {
   document.querySelectorAll('.folder-item.active').forEach(el => el.classList.remove('active'));
   searchInput.value = '';
   state.searchQuery = '';
-  loadNotes();
+  loadNotes({ animate: true });
 });
 
 // Sidebar - tag items (delegated)
@@ -395,7 +674,7 @@ tagList.addEventListener('click', (e) => {
   item.classList.add('active');
   searchInput.value = '';
   state.searchQuery = '';
-  loadNotes();
+  loadNotes({ animate: true });
 });
 
 // Sidebar - folder items (delegated)
@@ -429,7 +708,7 @@ if (folderList) {
     item.classList.add('active');
     searchInput.value = '';
     state.searchQuery = '';
-    loadNotes();
+    loadNotes({ animate: true });
   });
 }
 
@@ -460,11 +739,28 @@ noteList.addEventListener('click', (e) => {
 // New note
 newNoteBtn.addEventListener('click', () => {
   state.selectedId = null;
-  currentNoteContent = { tags: [], content: '', title: '', folder: '' };
-  showEditor({ title: '', tags: [], content: '', content_html: '', folder: '' });
+  currentNoteContent = { tags: [], content: '', title: '', folder: '', type: 'note' };
+  showEditor({ title: '', tags: [], content: '', content_html: '', folder: '', type: 'note' });
   noteTitle.focus();
   renderNoteList();
 });
+
+// New to-do list
+if (newTodoBtn) {
+  newTodoBtn.addEventListener('click', () => {
+    state.selectedId = null;
+    currentNoteContent = { tags: [], content: '- [ ] ', title: '', folder: '', type: 'todo' };
+    showEditor({ title: '', tags: [], content: '- [ ] ', content_html: '', folder: '', type: 'todo' });
+    renderTodoEditor();
+    noteTitle.focus();
+    renderNoteList();
+    // focus first todo input after render
+    setTimeout(() => {
+      const first = todoListEl ? todoListEl.querySelector('.todo-text') : null;
+      if (first) first.focus();
+    }, 0);
+  });
+}
 
 // Delete
 deleteBtn.addEventListener('click', async () => {
@@ -472,7 +768,7 @@ deleteBtn.addEventListener('click', async () => {
   if (!await showConfirm('Delete this note?')) return;
   api.notes.delete(state.selectedId).then(() => {
     showEmptyState();
-    loadNotes();
+    loadNotes({ animate: true });
     loadTags();
   });
 });
@@ -481,10 +777,10 @@ deleteBtn.addEventListener('click', async () => {
 searchInput.addEventListener('input', () => {
   state.searchQuery = searchInput.value.trim();
   if (!state.searchQuery && !state.activeTag) {
-    loadNotes();
+    loadNotes({ animate: true });
     return;
   }
-  loadNotes();
+  loadNotes({ animate: true });
 });
 
 // Title change
@@ -499,7 +795,86 @@ if (noteFolder) {
 }
 
 // Content change
-noteContent.addEventListener('input', scheduleSave);
+noteContent.addEventListener('input', () => {
+  if (currentEditorType() !== 'note') return;
+  scheduleSave();
+  if (isPreviewMode()) {
+    // lightweight local preview while typing; server preview will refresh on save/select
+    notePreview.innerHTML = renderLocalMarkdownPreview(noteContent.value);
+  }
+});
+
+// Todo interactions
+if (addTodoItemBtn) {
+  addTodoItemBtn.addEventListener('click', () => {
+    const items = getCurrentTodoItems();
+    items.push({ done: false, text: '' });
+    setCurrentTodoItems(items, { render: true, save: true });
+    setTimeout(() => {
+      const inputs = todoListEl.querySelectorAll('.todo-text');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+    }, 0);
+  });
+}
+
+if (todoListEl) {
+  todoListEl.addEventListener('change', (e) => {
+    const cb = e.target.closest('input[type="checkbox"]');
+    if (!cb) return;
+    const row = cb.closest('.todo-item');
+    if (!row) return;
+    const idx = Number(row.dataset.index);
+    const items = getCurrentTodoItems();
+    if (!items[idx]) return;
+    items[idx].done = cb.checked;
+    // move checked items to bottom, unchecked stay at top (stable relative order)
+    const reordered = reorderTodosWithCheckedAtBottom(items);
+    setCurrentTodoItems(reordered, { render: true, save: true });
+  });
+
+  todoListEl.addEventListener('input', (e) => {
+    const input = e.target.closest('.todo-text');
+    if (!input) return;
+    const row = input.closest('.todo-item');
+    if (!row) return;
+    const idx = Number(row.dataset.index);
+    const items = getCurrentTodoItems();
+    if (!items[idx]) return;
+    items[idx].text = input.value;
+    currentNoteContent.content = serializeTodoItems(items);
+    scheduleSave();
+  });
+
+  todoListEl.addEventListener('click', (e) => {
+    const del = e.target.closest('.todo-delete');
+    if (!del) return;
+    const row = del.closest('.todo-item');
+    if (!row) return;
+    const idx = Number(row.dataset.index);
+    const items = getCurrentTodoItems();
+    if (idx < 0 || idx >= items.length) return;
+    items.splice(idx, 1);
+    setCurrentTodoItems(items, { render: true, save: true });
+  });
+
+  todoListEl.addEventListener('keydown', (e) => {
+    const input = e.target.closest('.todo-text');
+    if (!input) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const row = input.closest('.todo-item');
+      const idx = Number(row?.dataset.index ?? -1);
+      const items = getCurrentTodoItems();
+      const pos = idx >= 0 ? idx + 1 : items.length;
+      items.splice(pos, 0, { done: false, text: '' });
+      setCurrentTodoItems(items, { render: true, save: true });
+      setTimeout(() => {
+        const inputs = todoListEl.querySelectorAll('.todo-text');
+        if (inputs[pos]) inputs[pos].focus();
+      }, 0);
+    }
+  });
+}
 
 // Tag input
 tagInput.addEventListener('keydown', (e) => {
@@ -562,29 +937,72 @@ document.querySelectorAll('.tb-btn[data-mode]').forEach(btn => {
     btn.classList.add('active');
     const mode = btn.dataset.mode;
     if (mode === 'edit') {
-      noteContent.style.display = 'block';
       notePreview.style.display = 'none';
-    } else {
-      noteContent.style.display = 'none';
-      notePreview.style.display = 'block';
-      // refresh preview
-      if (state.selectedId) {
-        api.notes.get(state.selectedId).then(n => {
-          if (n && n.content_html) notePreview.innerHTML = n.content_html;
-        });
+      if (currentEditorType() === 'todo') {
+        noteContent.style.display = 'none';
+        if (todoEditor) todoEditor.style.display = 'flex';
+        renderTodoEditor();
       } else {
-        // render locally
-        notePreview.innerHTML = '<p><em>Save the note first to see the preview.</em></p>';
+        noteContent.style.display = 'block';
+        if (todoEditor) todoEditor.style.display = 'none';
       }
+    } else {
+      // sync todo content before preview
+      if (currentEditorType() === 'todo') {
+        currentNoteContent.content = serializeTodoItems(getCurrentTodoItems());
+        noteContent.value = currentNoteContent.content;
+      }
+      noteContent.style.display = 'none';
+      if (todoEditor) todoEditor.style.display = 'none';
+      notePreview.style.display = 'block';
+      refreshPreview();
     }
   });
+});
+
+// Image attachment
+if (insertImageBtn && imageFileInput) {
+  insertImageBtn.addEventListener('click', () => imageFileInput.click());
+  imageFileInput.addEventListener('change', () => {
+    handleImageFiles(imageFileInput.files);
+    imageFileInput.value = '';
+  });
+}
+
+if (insertImageLinkBtn) {
+  insertImageLinkBtn.addEventListener('click', promptImageUrl);
+}
+
+// Paste image from clipboard (screenshots)
+noteContent.addEventListener('paste', (e) => {
+  const items = (e.clipboardData && e.clipboardData.items) ? Array.from(e.clipboardData.items) : [];
+  const imageItems = items.filter(it => it.type && it.type.startsWith('image/'));
+  if (!imageItems.length) return;
+  e.preventDefault();
+  const files = imageItems.map(it => it.getAsFile()).filter(Boolean);
+  handleImageFiles(files);
+});
+
+// Drag/drop image files
+noteContent.addEventListener('dragover', (e) => {
+  if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+    e.preventDefault();
+  }
+});
+noteContent.addEventListener('drop', (e) => {
+  const files = e.dataTransfer ? Array.from(e.dataTransfer.files || []) : [];
+  const images = files.filter(f => f.type && f.type.startsWith('image/'));
+  if (!images.length) return;
+  e.preventDefault();
+  handleImageFiles(images);
 });
 
 // Theme dropdown toggle
 themeBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   themeDropdown.classList.toggle('open');
-  themeBtn.querySelector('.chevron').classList.toggle('open');
+  const chev = themeBtn.querySelector('.chevron');
+  if (chev) chev.classList.toggle('open');
 });
 
 // Theme option click
@@ -592,14 +1010,16 @@ themeOptions.forEach(el => {
   el.addEventListener('click', () => {
     applyTheme(el.dataset.value);
     themeDropdown.classList.remove('open');
-    themeBtn.querySelector('.chevron').classList.remove('open');
+    const chev = themeBtn.querySelector('.chevron');
+    if (chev) chev.classList.remove('open');
   });
 });
 
 // Close dropdown on outside click
 document.addEventListener('click', () => {
   themeDropdown.classList.remove('open');
-  themeBtn.querySelector('.chevron')?.classList.remove('open');
+  const chev = themeBtn.querySelector('.chevron');
+  if (chev) chev.classList.remove('open');
 });
 
 // Sidebar toggle on tablets
