@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="NoteManagerPy — Portable, browser-based note manager. Double-click, take notes, close. No install, no cloud, no AI.">
+  <meta name="description" content="NoteManagerPy ? Portable, browser-based note manager. Notes, to-do lists, image attachments, themes, and full local privacy. No install, no cloud, no AI.">
   <title>NoteManagerPy</title>
   <style>
     :root {
@@ -186,7 +186,7 @@
   </button>
   <div class="container">
     <h1>NoteManagerPy</h1>
-    <p>Portable, browser-based note manager. Double-click, take notes, close. No install, no cloud, no AI.</p>
+    <p>Portable, browser-based note manager. Write notes, manage to-do lists, attach images, and keep everything local. No install, no cloud, no AI.</p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="https://github.com/bishwaruppaul/notemanager-py/releases/latest" target="_blank">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -213,6 +213,10 @@
         <p>No database, no proprietary format. Your notes are <code>.txt</code> files on disk, readable by any text editor.</p>
       </div>
       <div class="why-item">
+        <h3>Notes and to-do lists</h3>
+        <p>Capture quick notes or create checkbox to-do lists. Checked items automatically move to the bottom to keep focus on what?s next.</p>
+      </div>
+      <div class="why-item">
         <h3>100% offline</h3>
         <p>Everything runs locally on your machine. No internet required, no cloud dependency.</p>
       </div>
@@ -236,14 +240,18 @@
 <section>
   <div class="container">
     <h2>Screenshots</h2>
-    <div class="screenshots-grid">
-      <figure onclick="openLightbox('screenshots/edit_screenshot.png')">
-        <img src="screenshots/edit_screenshot.png" alt="Editing a note">
-        <figcaption>Editing — inline Markdown editor with tag autocomplete</figcaption>
+        <div class="screenshots-grid">
+      <figure onclick="openLightbox('screenshots/edit_screenshot.jpg')">
+        <img src="screenshots/edit_screenshot.jpg" alt="Editing a note with image preview">
+        <figcaption>Editing ? refreshed UI with image attachments, tags, folders, and quick actions</figcaption>
       </figure>
-      <figure onclick="openLightbox('screenshots/preview_screenshot.png')">
-        <img src="screenshots/preview_screenshot.png" alt="Markdown preview">
-        <figcaption>Preview — rendered Markdown with syntax highlighting</figcaption>
+      <figure onclick="openLightbox('screenshots/preview_screenshot.jpg')">
+        <img src="screenshots/preview_screenshot.jpg" alt="Markdown preview with attached image">
+        <figcaption>Preview ? rendered Markdown with embedded images and a cleaner visual theme</figcaption>
+      </figure>
+      <figure onclick="openLightbox('screenshots/todo_screenshot.jpg')">
+        <img src="screenshots/todo_screenshot.jpg" alt="To-do list mode">
+        <figcaption>To-do lists ? checkbox items with completed tasks automatically moved to the bottom</figcaption>
       </figure>
     </div>
   </div>
@@ -253,42 +261,42 @@
 <section>
   <div class="container">
     <h2>Features</h2>
-    <div class="features-grid">
+        <div class="features-grid">
       <div class="feature-card">
         <h3>Portable</h3>
         <p>Single executable, zero dependencies. No Python, no npm, no Docker. Runs on Windows, Linux, and macOS. Just double-click and go.</p>
       </div>
       <div class="feature-card">
         <h3>Auto-save</h3>
-        <p>Debounced auto-save with a save-status indicator. Every change is written to disk moments after you stop typing — never lose a note.</p>
+        <p>Debounced auto-save with a clear save-status indicator. Every change is written to disk moments after you stop typing.</p>
       </div>
       <div class="feature-card">
-        <h3>Markdown</h3>
-        <p>Write in Markdown with live HTML preview. Three-panel layout: sidebar tags, note list, and inline editor — navigate entirely by mouse or keyboard.</p>
+        <h3>Markdown + preview</h3>
+        <p>Write in Markdown with live preview. The editor includes quick formatting/help tools and a clean three-panel workspace.</p>
       </div>
       <div class="feature-card">
-        <h3>Folders</h3>
-        <p>Group notes into subdirectories. Create folders from the sidebar, assign notes via the editor, and filter by folder — just like tags.</p>
+        <h3>Image attachments</h3>
+        <p>Attach images by file picker, URL, clipboard paste, or drag-and-drop. Images are stored locally with your notes and render in preview.</p>
       </div>
       <div class="feature-card">
-        <h3>Tags</h3>
-        <p>Organize notes with tags. Autocomplete suggests existing tags as you type. Click a tag in the sidebar to filter, click again to deselect.</p>
+        <h3>To-do lists</h3>
+        <p>Create checklist-style notes with real checkboxes. Checked items automatically move to the bottom so active tasks stay on top.</p>
       </div>
       <div class="feature-card">
-        <h3>6 Themes</h3>
-        <p>Light, Sepia, Solarized Light, One Dark, Nord, Dracula. Switch from the top bar — your preference is persisted to localStorage across sessions.</p>
+        <h3>Folders & tags</h3>
+        <p>Organize notes with folders and tags. Filter from the sidebar, autocomplete existing tags, and keep everything easy to find.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Refreshed UI & themes</h3>
+        <p>A cleaner, more elegant interface with better buttons, spacing, and subtle animations. Includes 6 themes: Light, Sepia, Solarized Light, One Dark, Nord, Dracula.</p>
       </div>
       <div class="feature-card">
         <h3>Search</h3>
-        <p>Full-text search across all notes. Results update as you type, matching note titles and content. Press Escape to clear the search.</p>
+        <p>Full-text search across notes. Results update as you type, matching titles and content.</p>
       </div>
       <div class="feature-card">
-        <h3>Offline</h3>
-        <p>Everything runs locally. No internet, no cloud, no accounts, no telemetry, no AI. Your notes are yours — no one else can read them.</p>
-      </div>
-      <div class="feature-card">
-        <h3>Plain text</h3>
-        <p>Notes are plain <code>.txt</code> files on disk, compatible with the original NoteManageR format. Open them in any editor, sync with any cloud.</p>
+        <h3>Offline & plain text</h3>
+        <p>Everything runs locally with no cloud, accounts, telemetry, or AI. Notes remain plain <code>.txt</code> files on disk.</p>
       </div>
     </div>
   </div>
@@ -354,7 +362,7 @@
   <div class="container">
     <h2>Build from source</h2>
     <code>pip install -r requirements.txt<br>python scripts/build.py</code>
-    <p style="margin-top:12px;font-size:.92rem;color:var(--text-muted)">Requires Python 3.12+. The executable appears in the project root.</p>
+    <p style="margin-top:12px;font-size:.92rem;color:var(--text-muted)">Requires Python 3.12+. The executable appears in the project root. After building, launch the new executable to use the updated UI, image attachments, and to-do list features.</p>
   </div>
 </section>
 
